@@ -1,0 +1,9 @@
+workload,candidate,estimated_cost_reduction_pct,measured_read_reduction_pct,source_report
+Original workload,"customer_id, order_date",63.693485619981644,29.180329155054356,hypopg_comparison_20261126T165134378494Z.json
+Original workload,customer_id,63.41087040588572,26.707979352301642,hypopg_comparison_20261126T165134378494Z.json
+Original workload,"order_date, customer_id",23.527797426293432,26.58448219074955,hypopg_comparison_20261126T165134378494Z.json
+Original workload,order_date,8.92134500262656,4.524554482383359,hypopg_comparison_20261126T165134378494Z.json
+Original workload,status,1.8022321843148448,3.0093938549439887,hypopg_comparison_20261126T165134378494Z.json
+Retail workload,invoice_no,24.29277368711156,25.474097362676964,retail_hypopg_comparison_20261126T165223339632Z.json
+Retail workload,"country, invoice_date",23.702518885671612,24.29310322754101,retail_hypopg_comparison_20261126T165223339632Z.json
+Retail workload,"customer_id, invoice_date",23.562705674810054,24.56234094387639,retail_hypopg_comparison_20261126T165223339632Z.json

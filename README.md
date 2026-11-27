@@ -285,3 +285,16 @@ Recorded results:
 Optimizer cost estimates are not execution times. Recorded
 measurements may differ when reproduced on another machine.
 
+
+## Reproduce final result figures and tables
+
+Run the following command to export the saved join results and
+HypoPG/retail comparison figures from the committed JSON reports.
+
+```powershell
+python -m experiments.export_final_results
+```
+
+Outputs are saved under `results/final_exports/`.
+This export does not require a running PostgreSQL database.
+
