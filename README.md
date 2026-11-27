@@ -1,4 +1,4 @@
-# IndexMaxxer
+﻿# IndexMaxxer
 
 Database workload analysis and experimental index advice for PostgreSQL.
 
@@ -20,7 +20,7 @@ FastAPI and React connect these components to a results viewer. This project doe
 
 ## Recorded results
 
-These measurements are from the committed synthetic experiments, not performance guarantees.
+These measurements are from the committed experiments, not performance guarantees.
 
 | Experiment | Recorded observation |
 | --- | --- |
@@ -181,8 +181,8 @@ Whiskers represent observed minimum-to-maximum times or paired changes, not conf
 - The advisor selects among individually tested candidates; it does not optimize every possible multi-index configuration.
 - Write measurements are displayed alongside read recommendations. Write costs do not currently change the read-based ranking, and only the selected index has been tested for write cost.
 - The dashboard displays saved results. Live query entry and execution are not implemented.
-- The completed experiments use synthetic data. Evaluation on a realistic external dataset remains open.
-- Join queries are present in the recorded workload, but the existing join evidence does not establish a general join-performance improvement.
+- Evaluation includes synthetic workloads and the UCI Online Retail dataset. Retail queries were designed for the experiment rather than collected from production query logs.
+- The INNER JOIN and LEFT OUTER JOIN case study found that PostgreSQL selected hash joins and did not use the additional index in the tested scenarios.
 - Measurements reflect a local development environment. Variation across trials is retained and should be considered when interpreting differences.
 
 The last recorded frontend `npm audit` reported five high-severity dependency entries in the `picomatch` dependency chain. Remediation has not been validated in this project. Check `npm audit` before deployment; the local development setup binds the servers to loopback addresses.
@@ -192,3 +192,96 @@ See [the demo guide](docs/DEMO.md) for the walkthrough and presentation preparat
 ## Additional experiments
 
 Frequency weighting, data skew, and selected TPC-H experiments are complete. See [methods and reproduction steps](docs/ADDITIONAL_EXPERIMENTS.md). Additional graphs and tables are saved under results/additional_exports_20261118T052319192824Z/.
+
+
+## Final additional experiments
+
+### INNER JOIN and LEFT OUTER JOIN
+
+With PostgreSQL running and the Python environment activated:
+
+```powershell
+python -m experiments.compare_joins
+```
+
+The experiment compares narrow and full INNER JOIN and LEFT OUTER JOIN
+queries with and without an additional customer_id index. It includes
+customers without orders to demonstrate the difference between the
+join operations.
+
+Recorded results:
+[Join comparison](results/join_comparison_20261125T192449300779Z.json)
+
+### HypoPG installation
+
+HypoPG is a PostgreSQL extension required for hypothetical index
+evaluation. For the Debian-based PostgreSQL 17 Docker container,
+with the PostgreSQL package repository configured, install it using:
+
+```powershell
+docker exec -u 0 indexmaxxer-db apt-get update
+docker exec -u 0 indexmaxxer-db apt-get install -y postgresql-17-hypopg
+docker exec indexmaxxer-db psql -U indexmaxxer -d indexmaxxer -c "CREATE EXTENSION IF NOT EXISTS hypopg;"
+docker exec indexmaxxer-db psql -U indexmaxxer -d indexmaxxer -c "SELECT extversion FROM pg_extension WHERE extname = 'hypopg';"
+```
+
+The recorded experiments used HypoPG 1.4.5. Package availability
+and installed versions may vary.
+
+Installation reference:
+https://hypopg.readthedocs.io/en/rel1_stable/installation.html
+
+### Hypothetical index comparison
+
+```powershell
+python -m experiments.compare_hypopg
+```
+
+The advisor generates candidate indexes and compares PostgreSQL's
+estimated optimizer costs with measured performance after physically
+creating each candidate.
+
+By default, all generated candidates are physically benchmarked.
+
+Recorded results:
+[HypoPG comparison](results/hypopg_comparison_20261126T165134378494Z.json)
+
+### UCI Online Retail dataset
+
+Dataset source:
+https://archive.ics.uci.edu/dataset/352/online+retail
+
+Download the original UCI Online Retail ZIP or XLSX workbook and save
+it under data/generated/. The dataset is obtained separately from
+the repository.
+
+Install the pinned Python dependencies and run:
+
+```powershell
+python -m experiments.compare_retail --file "data/generated/online-retail.zip" --actual-limit 3
+```
+
+Adjust the file path to match the downloaded filename. An XLSX file
+is also accepted.
+
+The script imports 541,909 transaction records, generates four
+experimental queries, evaluates hypothetical indexes and physically
+benchmarks the three highest-ranked candidates.
+
+Recorded results:
+[Retail comparison](results/retail_hypopg_comparison_20261126T165223339632Z.json)
+
+### Summary of additional findings
+
+| Experiment | Recorded finding |
+| --- | --- |
+| Frequency weighting | Both weighting methods selected the same index. |
+| Data skew | Read improvement decreased from 31.4% to 16.5% under the skewed distribution. |
+| Selected TPC-H | The manually selected query-targeted layout reduced weighted read time by 12.3%. |
+| Join comparison | The added index was not used in any of the tested join scenarios. |
+| HypoPG | The leading composite candidate achieved 63.7% estimated cost reduction and 29.2% measured read time reduction. |
+| Retail dataset | The invoice number index reduced measured read time by 25.5%. |
+
+Optimizer cost estimates are not execution times. Recorded
+measurements may differ when reproduced on another machine.
+

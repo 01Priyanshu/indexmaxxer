@@ -1,20 +1,14 @@
-# Additional IndexMaxxer experiments
+﻿# Additional IndexMaxxer experiments
 
 These scripts address the query-frequency, data-distribution and selected TPC-H experiments discussed in the proposal presentation. Scripts being present does not mean results have been obtained: use only completed JSON reports produced by successful runs. Do not replace actual output with expected improvements.
 
-## Run the complete package on Windows
+## Reproduce from the Git repository
 
-Open Docker Desktop. Extract the ZIP into the existing project root, not into frontend or a second nested project folder. The package adds experiment scripts, this guide, and a PowerShell runner. It does not replace your backend, dashboard, original results or existing README. After successful completion, the runner adds a link to this guide in README and refreshes requirements.txt.
+Complete the first-time setup in the main README and start PostgreSQL.
+All required experiment scripts are included in the repository.
+The original development ZIP is not required.
 
-```powershell
-cd C:\Users\Priyanshu\indexmaxxer
-Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\indexmaxxer-remaining-experiments.zip" -DestinationPath . -Force
-.\finish_experiments.ps1
-```
-
-The runner uses `.venv\Scripts\python.exe`, starts the existing container, checks readiness, installs DuckDB 2.0.0, and runs the experiments sequentially. The TPC-H extension may need an internet download on first use. Existing packages such as psycopg2, SQLGlot and Matplotlib must remain installed. The existing `.env` supplies the PostgreSQL connection. Do not run other benchmarks simultaneously. The API and frontend do not need to be running.
-
-If PowerShell blocks the runner, use the individual commands below. Do not weaken system execution policies to run it.
+Use the individual commands below to reproduce the experiments.
 
 ## Individual commands / resuming after a failure
 
@@ -112,3 +106,4 @@ These paths do not include `.env`. Review the staged files before committing if 
 Use measured values, show limitations and distinguish built-in PostgreSQL functionality from the team's analysis and benchmarking code. The frequency result may show an unchanged selection. The skew experiment holds the index fixed. The TPC-H experiment uses hand-defined layouts. Do not call these global index optimization or evidence that an index always helps. Small trial counts do not establish statistical significance.
 
 Final slides, rehearsal, truthful member contributions and the team's technical report remain separate deliverables. This guide describes software operation and experiment methods; it is not a submitted technical report.
+
