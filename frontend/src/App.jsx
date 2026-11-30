@@ -1,6 +1,6 @@
 import WriteCosts from './WriteCosts.jsx'
 import QueryDetails from './QueryDetails.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './index.css'
 
 const format = (value, digits = 2) =>
@@ -17,6 +17,62 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [analysis, setAnalysis] = useState({ status: 'idle' })
+  const [starting, setStarting] = useState(false)
+  const [analysisError, setAnalysisError] = useState('')
+  const lastCompleted = useRef(null)
+  const running = starting || analysis.status === 'running'
+
+  useEffect(() => {
+    let active = true
+    let timer
+    const controller = new AbortController()
+    async function checkAnalysis() {
+      try {
+        const response = await fetch('/api/analysis/status', {
+          cache: 'no-store', signal: controller.signal,
+        })
+        if (!response.ok) throw new Error('Could not check analysis status.')
+        const job = await response.json()
+        if (!active) return
+        setAnalysis(job)
+        if (job.status === 'succeeded' && lastCompleted.current !== job.job_id) {
+          lastCompleted.current = job.job_id
+          setRefreshKey(value => value + 1)
+        }
+      } catch {
+        // Keep the last known status and retry, including during a transient outage.
+      } finally {
+        if (active) timer = setTimeout(checkAnalysis, 1500)
+      }
+    }
+    checkAnalysis()
+    return () => {
+      active = false
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [])
+
+  async function runAnalysis() {
+    setStarting(true)
+    setAnalysisError('')
+    try {
+      const response = await fetch('/api/analysis/run', {
+        method: 'POST',
+        headers: { 'X-IndexMaxxer-Run': '1' },
+      })
+      const job = await response.json()
+      if (!response.ok) {
+        throw new Error(typeof job.detail === 'string' ? job.detail : 'Could not start analysis.')
+      }
+      setAnalysis(job)
+    } catch (err) {
+      setAnalysisError(err.message)
+    } finally {
+      setStarting(false)
+    }
+  }
 
   useEffect(() => {
     document.title = 'IndexMaxxer | Index Advisor'
@@ -114,14 +170,36 @@ export default function App() {
               Compare measured read benefits, storage costs, and recommendations.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => setRefreshKey((value) => value + 1)}
-          >
-            {loading ? 'Loading...' : 'Reload saved results'}
-          </button>
+          <div className="analysis-actions">
+            <button type="button" onClick={runAnalysis} disabled={running || loading}>
+              {running ? 'Running analysis...' : 'Run analysis'}
+            </button>
+            <button
+              type="button" className="secondary"
+              disabled={loading || running}
+              onClick={() => setRefreshKey((value) => value + 1)}
+            >
+              {loading ? 'Loading...' : 'Reload saved results'}
+            </button>
+          </div>
         </div>
+
+        {running && (
+          <p className="analysis-status" role="status">
+            Benchmarking the supplied workload. Keep PostgreSQL running.
+            Previously saved results remain visible.
+          </p>
+        )}
+        {!running && analysis.status === 'succeeded' && (
+          <p className="analysis-status" role="status">
+            Analysis completed. Latest read results are displayed below.
+            Write costs require a separate experiment for this new report.
+          </p>
+        )}
+        {analysisError && <div className="error" role="alert">{analysisError}</div>}
+        {!running && analysis.status === 'failed' && (
+          <div className="error" role="alert">{analysis.message}</div>
+        )}
 
         {error && (
           <div className="error" role="alert">
@@ -297,7 +375,7 @@ export default function App() {
 
             <p className="footer-note">
               Recommendations reflect this recorded workload.
-              This dashboard displays results; it does not apply indexes.
+              Run analysis benchmarks candidates temporarily and rolls them back; no indexes are applied permanently.
             </p>
           </>
         )}

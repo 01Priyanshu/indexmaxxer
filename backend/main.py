@@ -56,3 +56,7 @@ from backend.comparison_api import router as comparison_router
 
 app.include_router(comparison_router)
 
+
+from backend.analysis_api import router as analysis_router
+
+app.include_router(analysis_router)

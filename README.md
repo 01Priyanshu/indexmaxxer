@@ -1,4 +1,4 @@
-﻿# IndexMaxxer
+# IndexMaxxer
 
 Database workload analysis and experimental index advice for PostgreSQL.
 
@@ -116,6 +116,16 @@ npm --prefix .\frontend run dev
 
 The Vite development server proxies `/api` requests to FastAPI. `npm run build` creates frontend assets; serving those assets in a deployed environment also requires routing API requests to the backend.
 
+**Run analysis** starts a new individual-index read benchmark using the supplied
+`data/workload.json` in the local test database. The dashboard polls progress
+and reloads the newest completed report automatically. Temporary indexes are
+rolled back after each test. Existing recorded reports are retained; results
+may vary between runs. Write costs are shown only for a matching completed write
+experiment; the button does not run the write, scale, join, HypoPG, or retail
+experiments. To reproduce the original published figures, use the committed
+recorded reports. Keep PostgreSQL running and do not run other benchmarks
+simultaneously. Run the local server with one worker.
+
 **Reload saved results** reads completed report files. It does not execute a new benchmark or apply an index. The database health check requires PostgreSQL; saved-report endpoints and graph export read files.
 
 ## Reproduce the experiments
@@ -180,7 +190,7 @@ Whiskers represent observed minimum-to-maximum times or paired changes, not conf
 - SQL support is a controlled subset of SELECT queries. The analyzer is not a security boundary for arbitrary untrusted SQL.
 - The advisor selects among individually tested candidates; it does not optimize every possible multi-index configuration.
 - Write measurements are displayed alongside read recommendations. Write costs do not currently change the read-based ranking, and only the selected index has been tested for write cost.
-- The dashboard displays saved results. Live query entry and execution are not implemented.
+- The dashboard can rerun the supplied benchmark workload. Live entry of arbitrary SQL is not implemented.
 - Evaluation includes synthetic workloads and the UCI Online Retail dataset. Retail queries were designed for the experiment rather than collected from production query logs.
 - The INNER JOIN and LEFT OUTER JOIN case study found that PostgreSQL selected hash joins and did not use the additional index in the tested scenarios.
 - Measurements reflect a local development environment. Variation across trials is retained and should be considered when interpreting differences.

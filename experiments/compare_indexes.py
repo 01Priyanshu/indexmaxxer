@@ -88,6 +88,7 @@ def main():
     save()
     print("\nCompleted. Original index layout restored.")
     print(f"Saved to: {output}")
+    return output
 
 
 if __name__ == "__main__":
