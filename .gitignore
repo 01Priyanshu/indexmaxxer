@@ -8,3 +8,4 @@ node_modules/
 dist/
 .pytest_cache/
 data/generated/
+docs/.DS_Store
