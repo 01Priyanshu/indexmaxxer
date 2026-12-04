@@ -1,0 +1,50 @@
+# Full local stack: seeded PostgreSQL, FastAPI backend, and the built dashboard.
+# Credentials are for local development only; every port binds to 127.0.0.1.
+name: indexmaxxer
+
+services:
+  db:
+    image: postgres:17
+    shm_size: 256m
+    environment:
+      POSTGRES_USER: indexmaxxer
+      POSTGRES_PASSWORD: indexmaxxer_dev
+      POSTGRES_DB: indexmaxxer
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs only when the pgdata volume is new.
+      - ./experiments/seed_data.sql:/docker-entrypoint-initdb.d/01_seed_data.sql:ro
+    healthcheck:
+      # TCP check: the temporary server used during seeding listens only on a socket,
+      # so this does not report ready until seeding has finished.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U indexmaxxer -d indexmaxxer"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://indexmaxxer:indexmaxxer_dev@db:5432/indexmaxxer
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Saved reports are read from, and new experiment reports written to, the host folder.
+      - ./results:/app/results
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  pgdata:
