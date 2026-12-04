@@ -1,34 +1,30 @@
-﻿# Additional IndexMaxxer experiments
+# Additional IndexMaxxer experiments
 
 These scripts address the query-frequency, data-distribution and selected TPC-H experiments discussed in the proposal presentation. Scripts being present does not mean results have been obtained: use only completed JSON reports produced by successful runs. Do not replace actual output with expected improvements.
 
-## Reproduce from the Git repository
+## Reproduce from the submission ZIP or Git repository
 
-Complete the first-time setup in the main README and start PostgreSQL.
-All required experiment scripts are included in the repository.
-The original development ZIP is not required.
+Complete the setup for your platform in the main README. Run from the project folder (the folder containing `README.md` and `requirements.txt`) with the Python environment activated and PostgreSQL running.
 
 Use the individual commands below to reproduce the experiments.
 
 ## Individual commands / resuming after a failure
 
-```powershell
-cd C:\Users\Priyanshu\indexmaxxer
-.\.venv\Scripts\Activate.ps1
-python -m pip install duckdb==2.0.0
+DuckDB is installed by the dependency setup in the README. These commands are the same in PowerShell and in macOS/Linux terminals:
+
+```text
 python -m experiments.compare_frequency
 python -m experiments.compare_skew
 python -m experiments.compare_tpch --scale 0.1
 python -m experiments.export_remaining
-python -m pip freeze | Set-Content -Encoding ascii requirements.txt
 ```
 
-Run commands one at a time; stop on an error. If an earlier experiment completed, you can resume at the failed command. The full runner reruns all three, preserving older reports. A smaller `--scale 0.01` is supported for troubleshooting the TPC-H workflow, but label that scale honestly and use the planned 0.1 run for the main comparison when possible. Setup failures cannot be counted as completed experiments.
+Run commands one at a time; stop on an error. If an earlier experiment completed, you can resume at the failed command. The optional Windows wrapper `finish_experiments.ps1` reruns all three, preserving older reports. A smaller `--scale 0.01` is supported for troubleshooting the TPC-H workflow, but label that scale honestly and use the planned 0.1 run for the main comparison when possible. Setup failures cannot be counted as completed experiments.
 
 If DuckDB extension installation fails, check internet access and retry installation without rerunning the other experiments:
 
-```powershell
-.\.venv\Scripts\python.exe -c "import duckdb; c=duckdb.connect(); c.execute('INSTALL tpch'); c.execute('LOAD tpch'); print('TPC-H extension ready')"
+```text
+python -c "import duckdb; c=duckdb.connect(); c.execute('INSTALL tpch'); c.execute('LOAD tpch'); print('TPC-H extension ready')"
 ```
 
 An experiment report with `status: failed` or `incomplete` is not an acceptable result. Keep its error output. Normal exception cleanup removes only the schema created by that experiment. Force-closing the process or losing the connection can prevent cleanup; inspect its reported `scratch_schema` before any manual cleanup. Never drop the original `benchmark` schema.

@@ -38,15 +38,58 @@ The 49.845% selectivity case recorded a 30.6% median paired timing decrease even
 
 The recorded Windows setup used Python 3.12.10, Node.js 22.14.0, npm 10.9.2, Docker Desktop with Linux containers, and PostgreSQL 17.12. Python packages are pinned in `requirements.txt`; frontend dependencies are recorded in `frontend/package-lock.json`.
 
-The commands below use PowerShell. Run project commands from the repository root unless a different directory is shown.
+Use Python 3.12, Node.js 22.14 or another compatible Node version (22.12+ on the Node 22 line), and Docker with Linux containers. On macOS and Windows, start Docker Desktop. On Linux, start Docker Engine or Docker Desktop and make sure your user can run `docker info`. macOS and Linux use the same terminal commands below.
 
-## First-time setup
+If you received this project as a submission ZIP, extract it and open the folder containing this README and `requirements.txt`. No Git clone is needed. Run project commands from that folder. If using Git instead, clone the repository and enter the cloned folder.
+
+## macOS and Linux setup
+
+Use Terminal on macOS (the default zsh is fine) or a terminal on Linux. With Python 3.12, Node/npm, and Docker installed, run from the extracted project folder:
+
+```sh
+bash ./install_dependencies.sh
+source .venv/bin/activate
+```
+
+If Docker is ready and this is your first run, create the PostgreSQL container:
+
+```sh
+docker run -d --name indexmaxxer-db --shm-size=256m \
+  -e POSTGRES_USER=indexmaxxer \
+  -e POSTGRES_PASSWORD=indexmaxxer_dev \
+  -e POSTGRES_DB=indexmaxxer \
+  -p 127.0.0.1:5433:5432 \
+  -v indexmaxxer_pgdata:/var/lib/postgresql/data postgres:17
+```
+
+If the container already exists, run `docker start indexmaxxer-db` instead. Check database readiness and seed **only a new database**:
+
+```sh
+docker exec indexmaxxer-db pg_isready -U indexmaxxer -d indexmaxxer
+# Wait for "accepting connections" before running the seed.
+docker exec -i indexmaxxer-db psql -X -v ON_ERROR_STOP=1 -U indexmaxxer -d indexmaxxer < experiments/seed_data.sql
+```
+
+Start the API from the project folder in one terminal:
+
+```sh
+source .venv/bin/activate
+python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+From the same folder in a second terminal, start the frontend:
+
+```sh
+npm --prefix frontend run dev
+```
+
+Open <http://127.0.0.1:5173>. The API health check is <http://127.0.0.1:8000/health>. See [Run analysis behavior](#run-analysis-and-saved-results) below. To reproduce the full report, use the [experiment commands](#reproduce-the-experiments) inside the activated environment. The Python experiment commands and the Docker commands for installing HypoPG are the same on all three platforms; the retail download command is listed for each shell.
+
+## Windows first-time setup
 
 ### 1. Get the code and dependencies
 
 ```powershell
-git clone https://github.com/01Priyanshu/indexmaxxer.git
-cd indexmaxxer
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -89,7 +132,7 @@ This creates 10,000 customers and 100,000 orders in the `benchmark` schema. The 
 
 Committed experiment reports can be viewed without rerunning experiments. Those reports describe the environment and data at recording time; displaying them does not benchmark the current database.
 
-## Start or restart the application
+## Start or restart the application on Windows
 
 Start Docker Desktop, then start the existing database container:
 
@@ -116,6 +159,8 @@ npm --prefix .\frontend run dev
 
 The Vite development server proxies `/api` requests to FastAPI. `npm run build` creates frontend assets; serving those assets in a deployed environment also requires routing API requests to the backend.
 
+## Run analysis and saved results
+
 **Run analysis** starts a new individual-index read benchmark using the supplied
 `data/workload.json` in the local test database. The dashboard polls progress
 and reloads the newest completed report automatically. Temporary indexes are
@@ -130,9 +175,9 @@ simultaneously. Run the local server with one worker.
 
 ## Reproduce the experiments
 
-Keep PostgreSQL running and run database experiments one at a time. The input workload is `data/workload.json`. It contains eight controlled queries with synthetic frequency weights totaling 100.
+Activate the Python environment for your platform first. Keep PostgreSQL running and run database experiments one at a time. The input workload is `data/workload.json`. It contains eight controlled queries with synthetic frequency weights totaling 100.
 
-```powershell
+```text
 # Optional baseline-only measurement
 python -m experiments.workload_baseline
 
@@ -210,7 +255,7 @@ Frequency weighting, data skew, and selected TPC-H experiments are complete. See
 
 With PostgreSQL running and the Python environment activated:
 
-```powershell
+```text
 python -m experiments.compare_joins
 ```
 
@@ -243,7 +288,7 @@ https://hypopg.readthedocs.io/en/rel1_stable/installation.html
 
 ### Hypothetical index comparison
 
-```powershell
+```text
 python -m experiments.compare_hypopg
 ```
 
@@ -261,13 +306,23 @@ Recorded results:
 Dataset source:
 https://archive.ics.uci.edu/dataset/352/online+retail
 
-Download the original UCI Online Retail ZIP or XLSX workbook and save
-it under data/generated/. The dataset is obtained separately from
-the repository.
+Download the dataset with the helper for your shell, or place the original UCI ZIP or XLSX workbook under `data/generated/` manually. The dataset is obtained separately from the repository.
+
+macOS and Linux:
+
+```sh
+bash ./download_retail.sh
+```
+
+Windows PowerShell:
+
+```powershell
+.\download_retail.ps1
+```
 
 Install the pinned Python dependencies and run:
 
-```powershell
+```text
 python -m experiments.compare_retail --file "data/generated/online-retail.zip" --actual-limit 3
 ```
 
@@ -301,7 +356,7 @@ measurements may differ when reproduced on another machine.
 Run the following command to export the saved join results and
 HypoPG/retail comparison figures from the committed JSON reports.
 
-```powershell
+```text
 python -m experiments.export_final_results
 ```
 
@@ -311,26 +366,12 @@ This export does not require a running PostgreSQL database.
 
 ## Artifact setup scripts
 
-Install the required Python and frontend libraries:
+| Task | macOS / Linux | Windows PowerShell |
+| --- | --- | --- |
+| Install Python and frontend dependencies and create local configuration | `bash ./install_dependencies.sh` | `.\install_dependencies.ps1` |
+| Download UCI Online Retail | `bash ./download_retail.sh` | `.\download_retail.ps1` |
 
-```powershell
-.\install_dependencies.ps1
-```
-
-Python, Node.js and Docker Desktop must be installed beforehand.
-Follow the PostgreSQL and HypoPG setup instructions above.
-
-Download the UCI Online Retail dataset:
-
-```powershell
-.\download_retail.ps1
-```
-
-Run the retail experiment:
-
-```powershell
-python -m experiments.compare_retail --file "data/generated/online-retail.zip" --actual-limit 3
-```
+Follow the platform setup above for PostgreSQL and the shared [HypoPG instructions](#hypopg-installation).
 
 The retail preprocessing and database import are performed by
 compare_retail.py. Synthetic datasets are generated by the supplied
@@ -338,4 +379,3 @@ SQL and experiment scripts.
 
 The raw public dataset is excluded from the submission archive.
 No LLM is invoked during the experimental evaluation.
-
