@@ -1,0 +1,18 @@
+Original ChatGPT Prompts — IndexMaxxer
+
+These are five messages I sent while working on IndexMaxxer. The original wording is preserved.
+
+1. Join experiments
+btw we were told this after presnetation Should do additional case studies on operations like different join (inner/outer join) and measure differences
+
+2. Dashboard feature
+Okay then that's fine. Another pending work from the presentation was the button in the front end to run the analysis and display the results again. This is not required for the technical report, but we need to implement it before we submit the artifacts on 4th
+
+3. macOS and Linux setup
+It looks pretty good but the setup instructions are for Powershell. Most of these professors use Macs so we should have the instructions for both Linux and Mac as well
+
+4. Docker setup
+Since he's mentioned that we need scripts to install all external libraries/softwares, I think we should cover our bases and add something to either install docker for them OR provide alternative instructions/ script to set everything up without docker.
+
+5. Dashboard troubleshooting
+{"detail":"Database check failed. Check .env and PostgreSQL."} and btw dashboard is not oepning
