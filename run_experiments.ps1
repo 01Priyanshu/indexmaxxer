@@ -24,6 +24,9 @@ function Invoke-Experiment {
 # Core experiments; matching write, strategy and scale runs follow the new source report.
 Invoke-Experiment @('experiments.compare_indexes')
 Invoke-Experiment @('experiments.recommend_indexes')
+if ($All) {
+    Invoke-Experiment @('experiments.compare_controls')
+}
 Invoke-Experiment @('experiments.write_overhead')
 Invoke-Experiment @('experiments.compare_strategies')
 Invoke-Experiment @('experiments.compare_scales')

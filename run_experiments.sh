@@ -34,6 +34,9 @@ run() {
 # Core experiments; matching write, strategy and scale runs follow the new source report.
 run experiments.compare_indexes
 run experiments.recommend_indexes
+if [ "$all" -eq 1 ]; then
+  run experiments.compare_controls
+fi
 run experiments.write_overhead
 run experiments.compare_strategies
 run experiments.compare_scales
